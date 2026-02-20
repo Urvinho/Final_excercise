@@ -1,16 +1,22 @@
 // prisma/seed.js
 import "dotenv/config";
-
-// Fix for CommonJS module export shape in some setups
+import { Pool } from "pg";
+import { PrismaPg } from "@prisma/adapter-pg";
 import pkg from "@prisma/client";
 const { PrismaClient } = pkg;
 
-// JSON imports (Node ESM)
-import userData from "../solution/src/data/users.json" with { type: "json" };
-import categoryData from "../solution/src/data/categories.json" with { type: "json" };
-import eventData from "../solution/src/data/events.json" with { type: "json" };
+import userData from "../src/data/users.json" with { type: "json" };
+import categoryData from "../src/data/categories.json" with { type: "json" };
+import eventData from "../src/data/events.json" with { type: "json" };
 
-const prisma = new PrismaClient({ log: ["warn", "error"] });
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is required");
+}
+
+const pool = new Pool({ connectionString });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter, log: ["warn", "error"] });
 
 async function main() {
   const { users } = userData;
