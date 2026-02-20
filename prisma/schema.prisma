@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url = env("DATABASE_URL")
+}
+
+model User {
+  id       String  @id @default(uuid()) // unique identifier
+  username String  @unique // unique for auth, not the ID
+  password String
+  name     String?
+  image    String?
+
+  events Event[] // 1 user -> many events
+  orders Order[]
+}
+
+model Event {
+  id          String   @id @default(uuid()) // unique identifier
+  title       String
+  description String
+  image       String
+  location    String
+  startTime   DateTime
+  endTime     DateTime
+
+  // Each Event has exactly one creator (User)
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  // Implicit many-to-many with Category
+  categories Category[]
+
+  orders Order[]
+}
+
+model Category {
+  id   String @id @default(uuid()) // unique identifier
+  name String @unique // categories should be uniquely named
+
+  events Event[] // implicit many-to-many backrelation
+}
+
+model Order {
+  id String @id @default(uuid())
+
+  // Who placed the order
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Which event the order is for
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id])
+
+  quantity  Int      @default(1) // number of tickets / spots
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([eventId])
+}
